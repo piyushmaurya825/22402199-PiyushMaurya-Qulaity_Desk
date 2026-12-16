@@ -1,0 +1,5 @@
+# Prompts
+
+1. read the brief pdf, don't write code yet. draft a short DESIGN.md (max 2 pages) and ASSUMPTIONS.md for this quality desk API. use python fastapi + sqlite. cover lot genealogy, part count conservation, quarantine reaching child lots, typo void flow (never delete a reading), and the dispatch check failing closed under 50ms.
+
+2. update DESIGN.md and ASSUMPTIONS.md, no code yet. fixes: 1) lots should use 4 qty columns (good, rework, scrap, in_process) that always sum to original qty, not a single qty_current. 2) voids: inspector requests with a reason, quality_head approves if the original reading was SCRAP, only then recompute the streak and lift quarantine. only plausible 10x typos can be flagged. inspectors alone can't lift a quarantine. 3) remove the sample-based shipping assumption, dispatch is ALLOW only for a lot that was explicitly cleared after final inspection, add how a lot gets cleared. 4) releasing a verified-good sub-lot needs PASS readings plus quality_head sign-off. 5) add an assumption that values in gaps between spec ranges and the missing PN-20533 upper scrap limit are treated as not-pass.
