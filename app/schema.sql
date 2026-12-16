@@ -28,14 +28,15 @@ CREATE TABLE IF NOT EXISTS lots (
     part_no        TEXT NOT NULL REFERENCES parts_spec(part_no),
     machine        TEXT NOT NULL,
     parent_lot_id  TEXT REFERENCES lots(lot_id),
-    qty_original   INTEGER NOT NULL CHECK (qty_original > 0),
+    qty_original   INTEGER NOT NULL CHECK (qty_original >= 0),
     qty_good       INTEGER NOT NULL DEFAULT 0 CHECK (qty_good >= 0),
     qty_rework     INTEGER NOT NULL DEFAULT 0 CHECK (qty_rework >= 0),
     qty_scrap      INTEGER NOT NULL DEFAULT 0 CHECK (qty_scrap >= 0),
     qty_in_process INTEGER NOT NULL DEFAULT 0 CHECK (qty_in_process >= 0),
     rework_count   INTEGER NOT NULL DEFAULT 0 CHECK (rework_count BETWEEN 0 AND 2),
     status         TEXT NOT NULL DEFAULT 'IN_PRODUCTION'
-                   CHECK (status IN ('IN_PRODUCTION', 'QUARANTINED', 'CLEARED_FOR_DISPATCH', 'CLOSED_SCRAP', 'SHIPPED')),
+                   CHECK (status IN ('IN_PRODUCTION', 'QUARANTINED', 'CLEARED_FOR_DISPATCH',
+                                     'CLOSED_SCRAP', 'CLOSED_MERGED', 'SHIPPED')),
     dispatch_status TEXT NOT NULL DEFAULT 'BLOCKED' CHECK (dispatch_status IN ('BLOCKED', 'ALLOWED')),
     created_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     -- Part Conservation Law: good + rework + scrap + in_process == original

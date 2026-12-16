@@ -11,3 +11,5 @@
 5. add PIN login that returns a token with the user's role, plus a role check helper. dispatch scanner uses an api key.
 
 6. add POST /lots/{id}/inspections (inspector only). after each reading, if the last 2 non-voided readings are both SCRAP, or a final inspection fails, quarantine the lot and all its child lots in one transaction and set dispatch_status to BLOCKED. add a test with readings 25.004, 24.972, 25.028, 25.030.
+
+7. add POST /lots/{id}/split to create child lots like LOT-901-RW1. use one BEGIN IMMEDIATE transaction and reject the split if quantities don't add up. add a rework return endpoint with max 2 cycles, and the 3rd failure forces SCRAP. add tests for a split of 3 out of 100, and a bad split.

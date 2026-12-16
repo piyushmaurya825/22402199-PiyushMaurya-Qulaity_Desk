@@ -37,7 +37,7 @@ This resolves the Deepa/Vikram vs Sanjay conflict: containment defaults to maxim
 
 ## 4. Part-Count Conservation
 
-Invariant: for every lot, `qty_good + qty_rework + qty_scrap + qty_in_process == qty_original`, checked in the same SQLite transaction as every split/return/scrap. Conservation holds across genealogy too: `sum(child.qty_original) + qty scrapped/shipped out of the parent == parent.qty_original`. Concurrency is handled by SQLite's single-writer lock + `BEGIN IMMEDIATE` on mutation endpoints, so two concurrent splits serialize; each re-reads the buckets inside the transaction and the split is rejected if it would drive any bucket negative. A CHECK-style guard in the service layer plus the splits ledger make conservation auditable, not just asserted.
+Invariant: for every lot, `qty_good + qty_rework + qty_scrap + qty_in_process == qty_original`, checked in the same SQLite transaction as every split/return/scrap. Conservation holds across genealogy too: every split or rework return moves `qty` parts *and* shifts `qty_original` scope between parent and child by the same amount, so the sum of `qty_original` over a lot's whole lineage always equals what the root lot was created with — parts are never created or lost. Concurrency is handled by SQLite's single-writer lock + `BEGIN IMMEDIATE` on mutation endpoints, so two concurrent splits serialize; each re-reads the buckets inside the transaction and the split is rejected if it would drive any bucket negative. A CHECK constraint at the DB level plus an in-transaction guard in the service layer make conservation enforced, not just asserted.
 
 ## 5. Typo Void Flow (never delete a reading)
 
