@@ -79,7 +79,12 @@ def test_wal_mode(conn):
 
 def test_seed_users_and_specs(conn):
     users = {r["name"]: r["role"] for r in conn.execute("SELECT * FROM users").fetchall()}
-    assert users == {"Deepa": "inspector", "Sanjay": "production_lead", "Vikram": "quality_head"}
+    assert users == {
+        "Deepa": "inspector",
+        "Sanjay": "production_lead",
+        "Vikram": "quality_head",
+        "Dispatch Scanner": "scanner",
+    }
     specs = {r["part_no"] for r in conn.execute("SELECT * FROM parts_spec").fetchall()}
     assert specs == {"PN-20417", "PN-20533", "PN-20901"}
 

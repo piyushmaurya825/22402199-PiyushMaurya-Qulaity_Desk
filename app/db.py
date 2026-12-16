@@ -21,3 +21,12 @@ def get_conn(db_path: Path | None = None) -> sqlite3.Connection:
 def init_db(conn: sqlite3.Connection) -> None:
     conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
     conn.commit()
+
+
+def db_session():
+    """FastAPI dependency: one connection per request."""
+    conn = get_conn()
+    try:
+        yield conn
+    finally:
+        conn.close()

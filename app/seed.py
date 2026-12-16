@@ -3,15 +3,15 @@
 Note: the Dispatch Scanner user (API key) is added together with the
 dispatch endpoint, per the brief; only the 3 human users are seeded here.
 """
-import hashlib
 import json
+import os
 import sqlite3
 
+from .auth import hash_pin
 from .classify import classify, typo_plausible
 
-
-def hash_pin(pin: str) -> str:
-    return hashlib.sha256(pin.encode()).hexdigest()
+# Default key suits the LAN-only slice; override via env in a real deployment.
+SCANNER_API_KEY = os.environ.get("QUALITY_DESK_SCANNER_KEY", "dispatch-scanner-local-key")
 
 
 USERS = [
@@ -63,6 +63,11 @@ def run(conn: sqlite3.Connection) -> None:
         )
 
     deepa_id = cur.execute("SELECT user_id FROM users WHERE name = 'Deepa'").fetchone()[0]
+
+    cur.execute(
+        "INSERT OR IGNORE INTO users (name, role, api_key) VALUES (?, ?, ?)",
+        ("Dispatch Scanner", "scanner", SCANNER_API_KEY),
+    )
 
     for lot_id, part_no, machine, qty, status in LOTS:
         cur.execute(
