@@ -9,6 +9,25 @@ The classifier is total: every measurable value maps to exactly one disposition.
 """
 from typing import Any
 
+import sqlite3
+
+
+def load_spec(conn: sqlite3.Connection, part_no: str) -> Any:
+    """Fetch a part's spec row from the parts_spec table."""
+    spec = conn.execute("SELECT * FROM parts_spec WHERE part_no = ?", (part_no,)).fetchone()
+    if spec is None:
+        raise ValueError(f"unknown part_no: {part_no}")
+    return spec
+
+
+def classify_measured(conn: sqlite3.Connection, part_no: str, measured: float) -> str:
+    """Classify a measured value against the spec stored in parts_spec.
+
+    A value falling in a gap between ranges is NOT-PASS (it can never be PASS);
+    it is dispositioned REWORK or SCRAP per the conservative rules below.
+    """
+    return classify(load_spec(conn, part_no), measured)
+
 
 def classify(spec: Any, measured: float) -> str:
     if spec["spec_min"] <= measured <= spec["spec_max"]:

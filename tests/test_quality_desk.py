@@ -2,7 +2,7 @@ import sqlite3
 
 import pytest
 
-from app.classify import classify, typo_plausible
+from app.classify import classify, classify_measured, typo_plausible
 from app.db import get_conn, init_db
 from app.seed import run as seed_run
 
@@ -137,3 +137,70 @@ def test_classify_20533(measured, expected):
 ])
 def test_classify_20901(measured, expected):
     assert classify(SPEC_ROWS["PN-20901"], measured) == expected
+
+
+# ---------- classify_measured: DB-backed, boundary values per part ----------
+
+def test_classify_measured_uses_parts_spec_table(conn):
+    # 25.028 mm on PN-20417 is oversize -> must be SCRAP
+    assert classify_measured(conn, "PN-20417", 25.028) == "SCRAP"
+
+
+@pytest.mark.parametrize("measured,expected", [
+    (24.960, "REWORK"),    # rework band lower edge (scrap floor inclusive)
+    (24.9599, "SCRAP"),    # just below scrap floor
+    (24.972, "REWORK"),    # middle of rework band (brief reading)
+    (24.984, "REWORK"),    # rework band upper edge
+    (24.9845, "REWORK"),   # GAP between rework band and spec -> not-pass
+    (24.985, "PASS"),      # spec_min boundary (inclusive)
+    (25.004, "PASS"),      # middle of spec (brief reading)
+    (25.015, "PASS"),      # spec_max boundary (inclusive; >25.015 is scrap)
+    (25.0151, "SCRAP"),    # just above spec_max
+    (25.028, "SCRAP"),     # brief reading, oversize
+])
+def test_classify_measured_20417_boundaries(conn, measured, expected):
+    assert classify_measured(conn, "PN-20417", measured) == expected
+
+
+@pytest.mark.parametrize("measured,expected", [
+    (41.979, "SCRAP"),     # below undersize scrap limit
+    (41.980, "PASS"),      # spec_min boundary (inclusive)
+    (42.000, "PASS"),      # nominal
+    (42.020, "PASS"),      # spec_max boundary (inclusive)
+    (42.0205, "REWORK"),   # GAP between spec_max and rework_min -> not-pass
+    (42.021, "REWORK"),    # rework band lower edge
+    (42.080, "REWORK"),    # rework band upper edge (ceiling)
+    (42.081, "SCRAP"),     # undefined upper scrap limit -> beyond rework ceiling
+    (45.000, "SCRAP"),     # absurd overshoot still terminal scrap
+])
+def test_classify_measured_20533_boundaries(conn, measured, expected):
+    assert classify_measured(conn, "PN-20533", measured) == expected
+
+
+@pytest.mark.parametrize("measured,expected", [
+    (0.000, "PASS"),       # spec_min boundary (inclusive)
+    (0.015, "PASS"),       # middle of spec
+    (0.030, "PASS"),       # spec_max boundary (inclusive)
+    (0.0305, "REWORK"),    # GAP between spec_max and rework_min -> not-pass
+    (0.031, "REWORK"),     # rework band lower edge
+    (0.045, "REWORK"),     # middle of rework band
+    (0.060, "REWORK"),     # rework band upper edge
+    (0.061, "SCRAP"),      # just above auto-scrap limit
+    (0.100, "SCRAP"),
+])
+def test_classify_measured_20901_boundaries(conn, measured, expected):
+    assert classify_measured(conn, "PN-20901", measured) == expected
+
+
+@pytest.mark.parametrize("part_no,measured", [
+    ("PN-20417", 24.9845),  # gap below spec
+    ("PN-20533", 42.0205),  # gap above spec
+    ("PN-20901", 0.0305),   # gap above spec
+])
+def test_gap_values_are_never_pass(conn, part_no, measured):
+    assert classify_measured(conn, part_no, measured) != "PASS"
+
+
+def test_classify_measured_unknown_part_raises(conn):
+    with pytest.raises(ValueError, match="unknown part_no"):
+        classify_measured(conn, "PN-99999", 25.0)
