@@ -8,3 +8,6 @@
 
 4. add a function that classifies a measured value as PASS, REWORK or SCRAP using the parts_spec table. if a value falls in a gap between ranges, treat it as not-pass. write unit tests for all 3 parts including boundary values, and 25.028 on PN-20417 must be SCRAP.
 
+5. add PIN login that returns a token with the user's role, plus a role check helper. dispatch scanner uses an api key.
+
+6. add POST /lots/{id}/inspections (inspector only). after each reading, if the last 2 non-voided readings are both SCRAP, or a final inspection fails, quarantine the lot and all its child lots in one transaction and set dispatch_status to BLOCKED. add a test with readings 25.004, 24.972, 25.028, 25.030.

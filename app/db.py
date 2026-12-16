@@ -1,5 +1,6 @@
 """SQLite connection management. WAL mode, foreign keys ON, busy timeout."""
 import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
 
 DB_PATH = Path(__file__).resolve().parent.parent / "data" / "quality_desk.db"
@@ -30,3 +31,17 @@ def db_session():
         yield conn
     finally:
         conn.close()
+
+
+@contextmanager
+def immediate_tx(conn: sqlite3.Connection):
+    """BEGIN IMMEDIATE transaction: takes the write lock up front so concurrent
+    mutations serialize; commits on success, rolls back on any exception."""
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        yield
+    except Exception:
+        conn.rollback()
+        raise
+    else:
+        conn.commit()

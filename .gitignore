@@ -28,6 +28,24 @@ dist-ssr/
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.secret
+secrets.json
+secrets.yml
 
-# Local SQLite database
+# Local SQLite database (contains PIN hashes and inspection data)
 data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
